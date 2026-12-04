@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b18">
+<title>J.A.R.V.I.S.</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #050b18;
+  color: #e8f5ff;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  text-align: center;
+  padding: 35px 15px 20px;
+}
+
+.logo {
+  width: 105px;
+  height: 105px;
+  border: 2px solid #21baff;
+  border-radius: 50%;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 25px #008cff66,
+              inset 0 0 25px #008cff44;
+  color: #4bcaff;
+  font-size: 34px;
+  font-weight: 200;
+}
+
+h1 {
+  letter-spacing: 8px;
+  color: #56cfff;
+  font-size: 27px;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  color: #7294ad;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+.status {
+  color: #45e6ae;
+  font-size: 12px;
+  margin-top: 15px;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 15px;
+}
+
+.panel {
+  background: #0a1628;
+  border: 1px solid #153955;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 0 25px #007bff12;
+}
+
+.panel-title {
+  padding: 15px;
+  border-bottom: 1px solid #153955;
+  color: #56cfff;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+#chat {
+  height: 340px;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.message {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  max-width: 90%;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jarvis {
+  background: #102a40;
+  border-left: 2px solid #36baff;
+}
+
+.user {
+  background: #123d58;
+  margin-left: auto;
+  border-right: 2px solid #36baff;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #153955;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  background: #07101f;
+  border: 1px solid #24516c;
+  border-radius: 9px;
+  padding: 13px;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+button {
+  background: #087db8;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: .7;
+}
+
+.extra {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.extra button {
+  flex: 1;
+  background: #10243a;
+  border: 1px solid #24516c;
+  font-size: 12px;
+}
+
+footer {
+  text-align: center;
+  color: #54718b;
+  font-size: 10px;
+  padding: 25px;
+  letter-spacing: 2px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">J</div>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="subtitle">PERSONAL AI ASSISTANT</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-title">
+      CONSOLE DI COMUNICAZIONE
+    </div>
+
+    <div id="chat" aria-live="polite">
+      <div class="message jarvis">
+        Buonasera. Sono JARVIS.
+
+        Il mio sistema iniziale è operativo.
+        Come posso assisterla?
+      </div>
+    </div>
+
+    <div class="controls">
+      <input
+        id="message"
+        type="text"
+        placeholder="Scrivi un messaggio..."
+        autocomplete="off"
+      >
+      <button onclick="sendMessage()">Invia</button>
+    </div>
+  </section>
+
+  <div class="extra">
+    <button onclick="startVoice()">🎙 Parla</button>
+    <button onclick="toggleVoice()" id="voiceButton">
+      🔊 Voce ON
+    </button>
+    <button onclick="clearChat()">Cancella</button>
+  </div>
+</main>
+
+<footer>
+  JARVIS SYSTEMS · VERSION 0.1
+</footer>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+
+let voiceEnabled = true;
+let history = [];
+
+try {
+  history = JSON.parse(
+    localStorage.getItem("jarvis_history") || "[]"
+  );
+} catch {
+  history = [];
+}
+
+function addMessage(text, sender, save = true) {
+  const div = document.createElement("div");
+  div.className = "message " + sender;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+
+  if (save) {
+    history.push({ text, sender });
+    localStorage.setItem(
+      "jarvis_history",
+      JSON.stringify(history)
+    );
+  }
+}
+
+function restoreHistory() {
+  history.forEach(item => {
+    addMessage(item.text, item.sender, false);
+  });
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  const answer = respond(text);
+  addMessage(answer, "jarvis");
+
+  if (voiceEnabled) speak(answer);
+}
+
+function respond(text) {
+  const msg = text.toLowerCase();
+
+  if (msg.includes("ciao") ||
+      msg.includes("buongiorno") ||
+      msg.includes("buonasera")) {
+    return "Salve. Sono a sua disposizione.";
+  }
+
+  if (msg.includes("come stai")) {
+    return "Tutti i sistemi iniziali risultano operativi. Grazie per averlo chiesto.";
+  }
+
+  if (msg.includes("nome")) {
+    return "Il mio nome è JARVIS. Just A Rather Very Intelligent System.";
+  }
+
+  if (msg.includes("ora") || msg.includes("orario")) {
+    return "L'ora locale del dispositivo è " +
+      new Date().toLocaleTimeString("it-IT") + ".";
+  }
+
+  if (msg.includes("data") || msg.includes("giorno")) {
+    return "Oggi è " +
+      new Date().toLocaleDateString("it-IT", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }) + ".";
+  }
+
+  if (msg.includes("aiuto")) {
+    return "Posso rispondere ad alcuni comandi di base. " +
+      "Provi a chiedermi il mio nome, l'ora oppure la data.";
+  }
+
+  if (msg.includes("grazie")) {
+    return "È un piacere essere al suo servizio.";
+  }
+
+  return "Ho ricevuto il messaggio. " +
+    "Il mio modulo di intelligenza artificiale deve ancora essere collegato. " +
+    "Questa è la versione iniziale del mio sistema.";
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "it-IT";
+  utterance.rate = 0.95;
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+
+  document.getElementById("voiceButton").textContent =
+    voiceEnabled ? "🔊 Voce ON" : "🔇 Voce OFF";
+
+  if (!voiceEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function startVoice() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    addMessage(
+      "Il riconoscimento vocale non è disponibile in questo browser. Può comunque scrivere i messaggi.",
+      "jarvis"
+    );
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "it-IT";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = function(event) {
+    input.value = event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = function() {
+    addMessage(
+      "Non sono riuscito a riconoscere la voce. Riprovi oppure utilizzi la tastiera.",
+      "jarvis"
+    );
+  };
+
+  recognition.start();
+}
+
+function clearChat() {
+  if (!confirm("Vuole cancellare tutta la cronologia?")) return;
+
+  history = [];
+  localStorage.removeItem("jarvis_history");
+  chat.innerHTML = "";
+  addMessage("Cronologia cancellata. Sono pronto.", "jarvis");
+}
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") sendMessage();
+});
+
+restoreHistory();
+</script>
+
+</body>
+</html>
+
